@@ -38,11 +38,10 @@ class ResilientLLMClient:
             self.settings = current
             kwargs: dict[str, Any] = {
                 "api_key": current.openai_api_key,
+                "base_url": current.openai_base_url or "https://api.openai.com/v1",
                 "timeout": current.llm_timeout_seconds,
                 "max_retries": 0,  # Managed explicitly below for predictable backoff
             }
-            if current.openai_base_url:
-                kwargs["base_url"] = current.openai_base_url
             self._client = OpenAI(**kwargs)
         return self._client
 
@@ -57,6 +56,7 @@ class ResilientLLMClient:
         max_attempts = max(1, self.settings.llm_max_retries + 1)
         last_error: Exception | None = None
 
+        include_reasoning_none = bool(tools)
         for attempt in range(max_attempts):
             try:
                 kwargs: dict[str, Any] = {
@@ -67,6 +67,8 @@ class ResilientLLMClient:
                 if tools:
                     kwargs["tools"] = tools
                     kwargs["tool_choice"] = "auto"
+                    if include_reasoning_none:
+                        kwargs["reasoning_effort"] = "none"
                 return client.chat.completions.create(**kwargs)
             except AuthenticationError as exc:
                 raise LLMUnavailableError(
@@ -76,6 +78,14 @@ class ResilientLLMClient:
             except (RateLimitError, APITimeoutError, APIConnectionError, APIError) as exc:
                 last_error = exc
                 status_code = getattr(exc, "status_code", None)
+                # If a different model rejects reasoning_effort, retry once without it
+                if (
+                    include_reasoning_none
+                    and status_code == 400
+                    and "reasoning_effort" in str(exc)
+                ):
+                    include_reasoning_none = False
+                    continue
                 # Do not retry non-transient 4xx errors other than 429
                 if isinstance(exc, APIError) and status_code is not None and 400 <= status_code < 500 and status_code != 429:
                     raise LLMUnavailableError(
