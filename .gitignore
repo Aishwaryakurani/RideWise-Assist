@@ -1,0 +1,26 @@
+# Environment & Secrets
+.env
+.env.local
+*.key
+
+# Python & Virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Logs & Runtime Caches
+logs/
+.cache/
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
