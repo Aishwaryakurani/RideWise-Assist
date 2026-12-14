@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RideWise Assist</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --user-bubble: #0f766e;
+      --bot-bubble: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 320px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .brand h1 {
+      font-size: 18px;
+      margin: 0;
+      color: var(--accent);
+    }
+    .brand span {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel-2);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .card h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 10px 0;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    select, input[type="text"], textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #052e16;
+      margin-top: 8px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+    .btn-secondary:hover { background: var(--panel); }
+    .pill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pill {
+      text-align: left;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pill:hover { border-color: var(--accent); }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent);
+      margin-top: 4px;
+    }
+    .badge.warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+    .badge.danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .topbar {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .session-status {
+      font-size: 13px;
+      color: var(--text);
+    }
+    .session-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      line-height: 1.5;
+      font-size: 14px;
+      border: 1px solid var(--border);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bubble);
+      border-color: #115e59;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--bot-bubble);
+    }
+    .msg.error {
+      align-self: flex-start;
+      background: rgba(239, 68, 68, 0.12);
+      border-color: var(--danger);
+    }
+    .msg p { margin: 0 0 8px 0; }
+    .msg p:last-child { margin-bottom: 0; }
+    .msg ul { margin: 4px 0 8px 18px; padding: 0; }
+    .msg code {
+      background: rgba(15, 23, 42, 0.7);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+    }
+    .trace-details {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .trace-details summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .trace-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      margin-top: 6px;
+      overflow-x: auto;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      white-space: pre-wrap;
+    }
+    .composer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .composer textarea {
+      resize: none;
+      min-height: 44px;
+      max-height: 140px;
+      font-family: inherit;
+    }
+    .composer button {
+      width: 110px;
+      height: 44px;
+      margin-top: 0;
+    }
+    .doc-list {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .hidden { display: none; }
+    @media (max-width: 860px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; max-height: 40vh; border-right: none; border-bottom: 1px solid var(--border); }
+      .msg { max-width: 95%; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>RideWise Assist</h1>
+      <span id="healthBadge">Checking...</span>
+    </div>
+
+    <div class="card">
+      <h2>Session Role</h2>
+      <label for="roleSelect">Sign in as</label>
+      <select id="roleSelect">
+        <option value="customer">Customer</option>
+        <option value="support_agent">Support Agent</option>
+      </select>
+
+      <div id="customerIdGroup" style="margin-top: 10px;">
+        <label for="customerIdInput">Customer ID</label>
+        <input id="customerIdInput" type="text" value="CUST0001" placeholder="e.g. CUST0001" />
+        <div class="session-sub" style="margin-top: 6px;">
+          Quick IDs:
+          <a href="#" data-cid="CUST0001" style="color: var(--accent);">CUST0001</a> ·
+          <a href="#" data-cid="CUST0150" style="color: var(--accent);">CUST0150</a> ·
+          <a href="#" data-cid="CUST0141" style="color: var(--accent);">CUST0141</a>
+        </div>
+      </div>
+
+      <button id="startSessionBtn" class="btn btn-primary">Start / Switch Session</button>
+      <button id="newChatBtn" class="btn btn-secondary">New Conversation</button>
+    </div>
+
+    <div class="card">
+      <h2>Sample Questions</h2>
+      <div id="samplePrompts" class="pill-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Knowledge Base</h2>
+      <div id="policyDocsInfo" class="doc-list">Loading policy index...</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div id="sessionTitle" class="session-status">Starting session...</div>
+        <div id="sessionSub" class="session-sub"></div>
+      </div>
+      <div id="llmWarning" class="badge warn hidden"></div>
+    </header>
+
+    <section id="messages" class="messages"></section>
+
+    <form id="chatForm" class="composer">
+      <textarea id="messageInput" rows="1" placeholder="Ask about bookings, refunds, penalties, EV rules, or fleet operations..."></textarea>
+      <button id="sendBtn" type="submit" class="btn btn-primary">Send</button>
+    </form>
+  </main>
+
+  <script>
+    const state = {
+      sessionId: null,
+      role: "customer",
+      customerId: "CUST0001",
+      busy: false,
+      lastFailedMessage: null,
+    };
+
+    const CUSTOMER_PROMPTS = [
+      "Show my recent bookings and any pending issues.",
+      "Why was I charged or not charged a late fee on booking B-0001?",
+      "If I cancel a booking made on 2 July 2026 15 hours before pickup, what refund do I get?",
+      "What happens if I return an EV scooter with 10% battery?",
+    ];
+
+    const AGENT_PROMPTS = [
+      "Audit booking B-1165: which cancellation policy version applies and was the refund correct?",
+      "How many customers are registered from Bengaluru (including spelling variants)?",
+      "List EV bookings returned with battery below 10% and verify whether the ₹150 fee was applied.",
+      "Check damage report DMG0003 on booking B-0412 and summarize its claim status.",
+    ];
+
+    const roleSelect = document.getElementById("roleSelect");
+    const customerIdGroup = document.getElementById("customerIdGroup");
+    const customerIdInput = document.getElementById("customerIdInput");
+    const startSessionBtn = document.getElementById("startSessionBtn");
+    const newChatBtn = document.getElementById("newChatBtn");
+    const samplePrompts = document.getElementById("samplePrompts");
+    const messagesEl = document.getElementById("messages");
+    const chatForm = document.getElementById("chatForm");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const sessionTitle = document.getElementById("sessionTitle");
+    const sessionSub = document.getElementById("sessionSub");
+    const healthBadge = document.getElementById("healthBadge");
+    const llmWarning = document.getElementById("llmWarning");
+    const policyDocsInfo = document.getElementById("policyDocsInfo");
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderMarkdownLite(text) {
+      let html = escapeHtml(text || "");
+      html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+      html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      const lines = html.split("\n");
+      const out = [];
+      let inList = false;
+      for (const line of lines) {
+        if (/^\s*[-*]\s+/.test(line)) {
+          if (!inList) { out.push("<ul>"); inList = true; }
+          out.push("<li>" + line.replace(/^\s*[-*]\s+/, "") + "</li>");
+        } else {
+          if (inList) { out.push("</ul>"); inList = false; }
+          if (line.trim() === "") {
+            out.push("<br />");
+          } else {
+            out.push("<p>" + line + "</p>");
+          }
+        }
+      }
+      if (inList) out.push("</ul>");
+      return out.join("");
+    }
+
+    function renderSamplePrompts() {
+      const prompts = roleSelect.value === "customer" ? CUSTOMER_PROMPTS : AGENT_PROMPTS;
+      samplePrompts.innerHTML = "";
+      for (const p of prompts) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill";
+        btn.textContent = p;
+        btn.onclick = () => {
+          messageInput.value = p;
+          messageInput.focus();
+        };
+        samplePrompts.appendChild(btn);
+      }
+    }
+
+    function appendMessage(kind, content, trace = null) {
+      const div = document.createElement("div");
+      div.className = "msg " + kind;
+      div.innerHTML = renderMarkdownLite(content);
+
+      if (trace && (trace.policy_citations?.length || trace.sql_queries?.length || trace.calculations?.length || trace.tools_used?.length)) {
+        const details = document.createElement("details");
+        details.className = "trace-details";
+        const summary = document.createElement("summary");
+        summary.textContent = `Verify Sources & Calculations (${trace.tools_used?.length || 0} tool call(s))`;
+        details.appendChild(summary);
+
+        if (trace.policy_citations?.length) {
+          const block = document.createElement("div");
+          block.className = "trace-block";
+          block.textContent = "Policy Citations:\n" + trace.policy_citations
+            .map(c => `- ${c.doc_id} (${c.filename}, p.${c.page}): ${c.section}`)
+            .join("\n");
+          details.appendChild(block);
+        }
+        if (trace.sql_queries?.length) {
+          const block = document.createElement("div");
+          block.className = "trace-block";
+          block.textContent = "Read-Only SQL Executed:\n" + trace.sql_queries
+            .map(q => `[${q.row_count} rows] ${q.sql}`)
+            .join("\n\n");
+          details.appendChild(block);
+        }
+        if (trace.calculations?.length) {
+          const block = document.createElement("div");
+          block.className = "trace-block";
+          block.textContent = "Deterministic Audit / Math:\n" + JSON.stringify(trace.calculations, null, 2);
+          details.appendChild(block);
+        }
+        div.appendChild(details);
+      }
+
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        healthBadge.textContent = data.db_ok ? `DB OK · ${data.model}` : "DB Issue";
+        if (!data.llm_configured) {
+          llmWarning.textContent = "Set OPENAI_API_KEY in .env to chat";
+          llmWarning.classList.remove("hidden");
+        } else {
+          llmWarning.classList.add("hidden");
+        }
+        policyDocsInfo.innerHTML = (data.policy_documents || [])
+          .map(d => `• ${escapeHtml(d.doc_id)} (${d.pages}p)`)
+          .join("<br />") + `<br /><strong>${data.policy_chunks || 0}</strong> indexed chunks`;
+      } catch (e) {
+        healthBadge.textContent = "Offline";
+      }
+    }
+
+    async function startSession() {
+      const role = roleSelect.value;
+      const customerId = customerIdInput.value.trim();
+      messagesEl.innerHTML = "";
+      try {
+        const res = await fetch("/api/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role, customer_id: role === "customer" ? customerId : null }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          state.sessionId = null;
+          sessionTitle.textContent = "Session not started";
+          sessionSub.textContent = data.error;
+          appendMessage("error", data.error);
+          return;
+        }
+        state.sessionId = data.session_id;
+        state.role = data.role;
+        state.customerId = data.customer_id;
+
+        if (data.role === "customer" && data.customer_meta) {
+          const m = data.customer_meta;
+          sessionTitle.textContent = `Customer: ${m.full_name} (${m.customer_id})`;
+          sessionSub.textContent = `Tier: ${m.customer_tier} · KYC: ${m.kyc_status} · City: ${m.city}`;
+          appendMessage(
+            "assistant",
+            `Hello **${m.full_name}**! I'm RideWise Assist. You're signed in as **${m.customer_id}** (${m.customer_tier} tier). Ask me about your bookings, payments, refunds, or RideWise rental & EV policies.`
+          );
+        } else {
+          sessionTitle.textContent = "Support Agent Operations Mode";
+          sessionSub.textContent = "Full read-only operational & policy access (PII masked responsibly)";
+          appendMessage(
+            "assistant",
+            "Signed in as **RideWise Support Agent**. Ask me to audit bookings, investigate customer issues, check fleet availability, or run operational analytics across RideWise."
+          );
+        }
+        renderSamplePrompts();
+      } catch (err) {
+        appendMessage("error", "Could not reach backend server.");
+      }
+    }
+
+    async function sendMessage(text) {
+      if (!state.sessionId) {
+        appendMessage("error", "Please start a valid session first.");
+        return;
+      }
+      if (state.busy || !text.trim()) return;
+      state.busy = true;
+      sendBtn.disabled = true;
+      sendBtn.textContent = "...";
+
+      appendMessage("user", text);
+      const thinkingEl = appendMessage("assistant", "_Checking RideWise records and policy documents..._");
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: state.sessionId, message: text }),
+        });
+        const data = await res.json();
+        thinkingEl.remove();
+        if (!data.ok) {
+          state.lastFailedMessage = text;
+          const errEl = appendMessage("error", data.error || "Request failed.");
+          if (data.error_type === "llm_unavailable") {
+            const retryBtn = document.createElement("button");
+            retryBtn.type = "button";
+            retryBtn.className = "btn btn-secondary";
+            retryBtn.style.width = "auto";
+            retryBtn.textContent = "Retry";
+            retryBtn.onclick = () => sendMessage(text);
+            errEl.appendChild(retryBtn);
+          }
+        } else {
+          appendMessage("assistant", data.reply, data.trace);
+        }
+      } catch (err) {
+        thinkingEl.remove();
+        appendMessage("error", "Network error while contacting RideWise Assist.");
+      } finally {
+        state.busy = false;
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send";
+      }
+    }
+
+    roleSelect.addEventListener("change", () => {
+      customerIdGroup.classList.toggle("hidden", roleSelect.value !== "customer");
+      renderSamplePrompts();
+    });
+
+    document.querySelectorAll("[data-cid]").forEach(el => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        roleSelect.value = "customer";
+        customerIdGroup.classList.remove("hidden");
+        customerIdInput.value = el.getAttribute("data-cid");
+        startSession();
+      });
+    });
+
+    startSessionBtn.addEventListener("click", startSession);
+    newChatBtn.addEventListener("click", startSession);
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = messageInput.value;
+      if (!val.trim() || state.busy) return;
+      messageInput.value = "";
+      sendMessage(val);
+    });
+
+    messageInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        chatForm.dispatchEvent(new Event("submit"));
+      }
+    });
+
+    loadHealth();
+    startSession();
+  </script>
+</body>
+</html>
